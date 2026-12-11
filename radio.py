@@ -70,7 +70,7 @@ def station_map(stations, config):
         genre = numbers.get(str(number))
         if not genre or station.get("isVisible") is False:
             continue
-        for field in ("id", "channelId", "stationId", "slug"):
+        for field in ("id", "channelId", "stationId", "slug", "deeplink"):
             value = station.get(field)
             if isinstance(value, (str, int)) and value != "":
                 mapping[str(value)] = genre
@@ -102,7 +102,7 @@ def parse_row(row, mapping, numbers):
     channel = None
     for value in (row.get("channelId"), row.get("stationId"), row.get("channel"), row.get("station")):
         if isinstance(value, dict):
-            for field in ("id", "channelId", "stationId", "slug"):
+            for field in ("id", "channelId", "stationId", "slug", "deeplink"):
                 candidate = value.get(field)
                 if str(candidate) in mapping:
                     channel = str(candidate)
