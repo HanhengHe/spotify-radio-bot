@@ -15,9 +15,14 @@ export function validateConfig(c){
   return c;
 }
 export function parseSuggestion(result,current){
-  let v=result?.response;
+  // Gemma 4 uses a chat-completion envelope; older models use response.
+  const choice=result?.choices?.[0];
+  if(choice?.finish_reason==="length")fail("AI response was truncated. Try a shorter request.");
+  if(choice?.message?.refusal || choice?.finish_reason==="content_filter")fail("AI could not fulfill this request.");
+  let v=result?.response ?? choice?.message?.content;
+  if(v===undefined || v===null || (typeof v==="string" && !v.trim()))fail("AI returned no usable text. Check model availability or try again.");
   if(typeof v==="string"){v=v.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,"");try{v=JSON.parse(v)}catch{fail("AI did not return valid JSON. Try a shorter request.")}}
-  if(!plain(v)||typeof v.supported!=="boolean"||typeof v.message!=="string")fail("Invalid AI response");
+  if(!plain(v)||typeof v.supported!=="boolean"||typeof v.message!=="string")fail("AI returned an invalid suggestion structure. Try again or edit the weights manually.");
   if(!v.supported)return {supported:false,message:v.message.slice(0,1500),config:null};
   validateConfig(v.config);
   if(Object.keys(v.config.groups).sort().join("\n")!==Object.keys(current.groups).sort().join("\n"))fail("AI attempted to change genre groups");

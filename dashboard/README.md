@@ -59,6 +59,10 @@ npx wrangler logout
 
 Stop on failed tests. Wrangler logout removes local CLI authentication; it does not stop the Worker, remove its secrets, or interrupt GitHub Actions. To reopen the deployed dashboard, visit its workers.dev URL (Cloudflare Workers & Pages → your Worker → Visit) and enter the private key. If forgotten, generate a new strong key and run `npx wrangler secret put DASHBOARD_KEY`. Never substitute a credential into the secret name. For an Invalid redirect value error, pull the latest compatibility flag fix and redeploy.
 
+## AI response troubleshooting
+
+The default Gemma 4 model uses the chat-completion response envelope (`choices[0].message.content`), while older models may return `response`. The dashboard accepts both formats, validates the suggestion and refuses unexpected station changes. Reasoning is disabled for the default model to keep responses short. If an older deployment shows Invalid AI response, pull the latest code, run tests and redeploy. If the model returns malformed or incomplete JSON, retry or edit weights manually. Never save a proposal without reviewing it.
+
 ## Deployment status
 
 Source and tests are in GitHub. Each installation requires deployment to its own Cloudflare account and configuration of the required secrets. Test authentication, AI, config saving, dispatch and analytics after deploying.

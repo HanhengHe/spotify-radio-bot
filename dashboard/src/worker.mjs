@@ -87,7 +87,9 @@ export default {
         const result=await env.AI.run(model,{messages:[
           {role:"system",content:"You translate music preferences into a proposal for an existing radio bot. Return ONLY JSON: {message: string, supported: boolean, config: object or null}. The config must have exactly the same structure and genre group names as the provided config. You may change weights, target_tracks, min_tracks, no_repeat_days and max_tracks_per_artist. Do not change station lists or invent station IDs. The bot only has SiriusXM station metadata, no language, artist, era, album, or release-year filters. If the request requires an unsupported source or filter (e.g. Mandopop not available), set supported false and config null, explaining why in the user's language. Never pretend unsupported filters work. Preserve settings not requested. All numeric settings are integers; at least one weight must be positive. No code or commands."},
           {role:"user",content:JSON.stringify({request:data.prompt,config:data.config})}
-        ],max_tokens:1500,temperature:0.1});
+        ],temperature:0.1,...(model==="@cf/google/gemma-4-26b-a4b-it"
+          ? {max_completion_tokens:2000,chat_template_kwargs:{enable_thinking:false}}
+          : {max_tokens:2000})});
         return json(parseSuggestion(result,data.config));
       }
       return json({error:"Not found"},404);
