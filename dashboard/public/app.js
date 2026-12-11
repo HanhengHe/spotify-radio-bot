@@ -30,7 +30,19 @@ function metrics(){
  for(const r of stats.slice(-10).reverse())bar($("chart"),date(r.updated_at),r.tracks,100,String(r.tracks));
  for(const r of state.runs||[]){const row=el("div",undefined,"run"),a=el("a",date(r.created_at)+" · "+r.event);const u=new URL(r.html_url);if(u.protocol==="https:"&&u.hostname==="github.com"){a.href=u.href;a.target="_blank";a.rel="noopener noreferrer"}row.append(a,el("span",r.conclusion||r.status));$("runs").append(row)}
 }
-async function load(){state=await api("state");draft=structuredClone(state.config);clearProposal();editor();metrics()}
+async function loadCost(){
+ const label=$("costLabel"),detail=$("costDetail");
+ label.textContent="AI cost this month · …";
+ try{
+  const v=await api("cost");
+  if(v.status!=="ok"){label.textContent="AI cost this month · "+(v.status==="not_configured"?"not configured":"unavailable");detail.textContent=v.status==="not_configured"?"Optional Cloudflare analytics setup: see README.":"Analytics unavailable; check Cloudflare directly.";return}
+  const fmt=n=>n.toLocaleString("en-US"),money=n=>n===0?"$0.00":n<.01?"<$0.01":"$"+n.toFixed(2);
+  label.textContent="AI cost this month · "+money(v.estimatedAiUsd)+" USD est.";
+  detail.textContent=v.month+" UTC · "+fmt(v.neurons)+" account AI neurons · "+fmt(v.requests)+" requests. Today: "+fmt(v.todayNeurons)+" / 10,000 free neurons. "+(v.plan==="paid"?"Workers Paid base: $5/month separately.":"Workers Free (configured).")+" Excludes other Cloudflare charges, taxes and credits; analytics may lag. Not an invoice.";
+ }catch{label.textContent="AI cost this month · unavailable";detail.textContent="Check Cloudflare analytics or billing."}
+}
+$("costReload").onclick=()=>task(loadCost);
+async function load(){state=await api("state");draft=structuredClone(state.config);clearProposal();editor();metrics();void loadCost()}
 $("loginForm").onsubmit=e=>{e.preventDefault();task(async()=>{key=$("key").value;$("key").value="";try{await load()}catch(e){key="";throw e}$("login").hidden=true;$("dashboard").hidden=false;$("logout").hidden=false;note("Connected.")})};
 $("logout").onclick=()=>{key="";state=draft=proposal=null;location.reload()};
 $("reload").onclick=()=>task(async()=>{if(!confirm("Reload from GitHub and discard unsaved changes?"))return;await load();note("Reloaded.")});
