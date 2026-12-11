@@ -14,6 +14,7 @@
   "vars": {
     "GITHUB_REPO": "HanhengHe/spotify-radio-bot",
     "GITHUB_BRANCH": "main",
-    "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it"
+    "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
+    "CF_WORKERS_PLAN": "free"
   }
 }
