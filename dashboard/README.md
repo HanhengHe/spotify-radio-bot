@@ -41,3 +41,16 @@ Optional personal control panel for the existing GitHub Actions bot. Cloudflare 
 ## Deployment status
 
 Source and tests are in GitHub. The owner must deploy to their Cloudflare account and configure the two secrets. Live Cloudflare AI and authentication must be tested after deployment.
+
+## Optional monthly AI cost indicator
+
+The bottom-right footer shows the estimated month-to-date Workers AI inference charge in USD. Expand it for account-wide neuron/request counts and today's free allocation. It uses Cloudflare's account Analytics API (not an AI call), groups usage by UTC day, subtracts the 10,000-neuron daily free allowance, and estimates paid overage at $0.011 per 1,000 neurons. On the Free plan the estimate is zero, not a promise about other account charges. Pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/ . The estimate excludes other services, taxes, credits and billing-cycle adjustments, and analytics may lag. The paid Workers base fee is shown separately. Set CF_WORKERS_PLAN to paid in wrangler.json only if your actual account uses Workers Paid; the setting does not change your subscription.
+
+For the optional indicator, find your Cloudflare Account ID and create a Cloudflare API token scoped to that account with **Account Analytics: Read** only (https://dash.cloudflare.com/profile/api-tokens). From the dashboard directory run:
+
+```bash
+npx wrangler secret put CF_ACCOUNT_ID
+npx wrangler secret put CF_ANALYTICS_TOKEN
+````
+
+Never commit the token or send it to the browser. Without both values, the indicator says not configured, and the rest of the dashboard works normally. No additional database is needed. The analytics query is account-wide, not restricted to this bot; the estimate is not an official bill. Reload the dashboard or click Refresh estimate to update it.
