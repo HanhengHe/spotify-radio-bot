@@ -8,6 +8,16 @@ AI-assisted automated radio music discovery for Spotify. Refresh a single Spotif
 
 This is an unofficial personal Python project developed with AI assistance. Daily playlist generation requires no LLM, AI API, SiriusXM subscription, or always-on computer. The optional dashboard uses Cloudflare Workers AI only when you request AI suggestions. Not affiliated with Spotify, SiriusXM, or xmplaylist.
 
+## Companion skill: spotify-taste-profiler
+
+[spotify-taste-profiler](https://github.com/HanhengHe/spotify-taste-profiler) is an optional Markdown-only AI skill for comparing your established music tastes, recent seven-day and 21-day preferences, and repetition fatigue. It offers balanced, recent-mood and break-the-bubble discovery modes, and produces a copyable prompt with genre weights compatible with this dashboard.
+
+1. Ask your AI assistant to read the [skill instructions](https://github.com/HanhengHe/spotify-taste-profiler/blob/main/SKILL.md) and their references.
+2. Provide your own private music preference observations (automatic Spotify history retrieval is not implemented).
+3. Paste the generated prompt into the dashboard's **AI music assistant**, select **Suggest changes**, review the proposal, apply it to the editor and save.
+
+No additional hosting, API keys or bot installation are required for the skill. It does not modify this repository or your playlist directly. The dashboard and scheduled refresh remain fully usable without it.
+
 ## Quick start
 
 Once configured, simply open your dedicated Spotify playlist and play it. The bot replaces its contents daily; it never creates new playlists. Use a separate playlist for this purpose because **all existing items are replaced**, including tracks you add manually. Save favorites to another playlist or Liked Songs.
