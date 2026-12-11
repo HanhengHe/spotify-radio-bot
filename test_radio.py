@@ -34,6 +34,16 @@ class SelectionTests(unittest.TestCase):
             r["track"]["artists"] = ["one artist"]
         tracks, _, _ = select(rows,STATIONS,{},KEY,TODAY,CONFIG)
         self.assertEqual(len(tracks),2)
+    def test_feed_deeplink(self):
+        stations = [{"id": "194adbca-34d6-cb94-b153-3488ee563308",
+                     "name": "SiriusXM Hits 1", "number": "2",
+                     "deeplink": "siriusxmhits1", "genres": ["pop"]}]
+        rows = [{"channelId": "siriusxmhits1",
+                 "track": {"id": "XYZB-BGJT", "artists": ["Example Artist"], "title": "Example Song"},
+                 "spotify": {"id": "37Vct7oArn3tHN3XXCJJ7p"}}]
+        tracks, _, genres = select(rows, stations, {}, KEY, TODAY, CONFIG)
+        self.assertEqual(tracks, ["spotify:track:37Vct7oArn3tHN3XXCJJ7p"])
+        self.assertEqual(genres, {"Pop": 1})
     def test_unknown_station(self):
         self.assertEqual(select(rows_for(),[],{},KEY,TODAY,CONFIG)[0],[])
     def test_duplicate_tracks(self):
