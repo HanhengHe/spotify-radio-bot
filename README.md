@@ -137,6 +137,39 @@ Other configuration options:
 
 The dashboard runs on Cloudflare Workers, with Workers AI for natural-language configuration suggestions. GitHub remains the source of truth for configuration, history and aggregate statistics; GitHub Actions still performs playlist refreshes. The dashboard is optional and does not replace the existing Spotify setup.
 
+### Dashboard preview
+
+![Illustrative Radio Discovery dashboard layout](dashboard/docs/dashboard-preview.svg)
+
+*Layout illustration based on the current frontend, with example statistics and AI suggestions. Not a screenshot or live billing data. The actual interface adapts to mobile screens.*
+
+### How the system works
+
+```mermaid
+flowchart TD
+    User["Browser / private dashboard key"] --> Worker["Cloudflare Worker: static dashboard + authenticated API"]
+    Worker -->|"AI suggestion only"| AI["Workers AI"]
+    AI --> Worker
+    Worker -->|"Read or save config; queue refresh"| Repo["GitHub repository"]
+    Worker -->|"Read-only usage query"| Analytics["Cloudflare Analytics (optional)"]
+    Repo --> Actions["GitHub Actions: daily or manual"]
+    Feed["xmplaylist: SiriusXM airplay metadata"] --> Actions
+    Actions -->|"Replace items in one playlist"| Spotify["Spotify Web API"]
+    Actions -->|"Commit history and aggregate stats"| Repo
+```
+
+| Component | Hosting / storage |
+| --- | --- |
+| Dashboard UI and authenticated API | Cloudflare Workers, HTTPS workers.dev URL |
+| Natural-language configuration suggestions | Workers AI, only on request |
+| Configuration | GitHub `config.json` (public if the repository is public) |
+| Selection history / aggregate stats | GitHub `history.json` / `stats.json` |
+| Playlist updates | GitHub Actions, daily at about 07:07 Toronto time or on demand |
+| Authentication credentials | Cloudflare Worker secrets and GitHub Actions secrets, never committed |
+| Audio playback | Spotify |
+
+A browser request reaches the Worker, which validates the dashboard key before reading or writing GitHub. Save commits the configuration; the optional Fetch now toggle dispatches the playlist workflow after saving. AI returns a validated proposal, not a direct write. The bot reads the latest saved settings, filters public airplay metadata, replaces the fixed Spotify playlist and persists aggregate statistics after a confirmed write. No dedicated server, database, always-on laptop or OpenAI API key is required. Workers Free is the intended hosting plan, subject to current quotas.
+
 ### A. Prerequisites
 
 - Complete the Spotify/GitHub Actions setup above and confirm a successful live refresh.
@@ -198,15 +231,42 @@ Save the generated key in your password manager. Set it as a Worker secret:
 npx wrangler secret put DASHBOARD_KEY
 ```
 
-Paste the key at the prompt. Do not reuse the GitHub token as the dashboard key. The dashboard UI is publicly reachable, but its API requires the private key; the browser keeps it in memory only. Your five existing Spotify/GitHub Actions secrets stay where they are. No new Spotify OAuth authorization or OpenAI API key is needed.
+Paste the key at the prompt. The backend requires at least 32 characters; a strong passphrase is also acceptable. Do not reuse the GitHub token as the dashboard key. **Keep the command's secret name unchanged; enter the actual credential only at Wrangler's interactive prompt.** If you accidentally use a credential as a secret name, delete the misnamed secret and revoke/rotate the exposed credential. The dashboard UI is publicly reachable, but its API requires the private key; the browser keeps it in memory only. Your five existing Spotify/GitHub Actions secrets stay where they are. No new Spotify OAuth authorization or OpenAI API key is needed.
 
-### E. Open and test
+### E. Optional: enable monthly AI cost tracking
 
-1. Open the Worker URL and unlock it using DASHBOARD_KEY.
+Find your Account ID in the [Cloudflare dashboard](https://dash.cloudflare.com/) and create a [Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens) restricted to your account with Account → Account Analytics → Read. Store them separately:
+
+```bash
+npx wrangler secret put CF_ACCOUNT_ID
+npx wrangler secret put CF_ANALYTICS_TOKEN
+npx wrangler secret list
+```
+
+Paste the respective values at the prompts. Without these optional secrets, the cost indicator shows not configured. Cost estimates cover account-wide AI inference usage, not the complete Cloudflare bill.
+
+### F. Open and test
+
+1. Open the HTTPS workers.dev URL printed by Wrangler, or go to Cloudflare → Workers & Pages → your Worker → Visit. Unlock using the actual DASHBOARD_KEY value (not its name).
 2. Check the loaded genre weights and station numbers.
 3. Save a configuration with **Fetch now after saving** off; verify config.json in GitHub if you changed any values.
 4. Test **Fetch now after saving** on, or use the standalone **Fetch now** button. A live refresh replaces the playlist if enough eligible songs are found. Check GitHub Actions for completion, then reload the dashboard to see statistics.
 5. Ask the AI assistant something supported, such as "More electronic music and less rock." Review its proposal, apply it to the editor, then save if desired.
+
+### G. Redeploy and log out
+
+From the local dashboard directory, for future code updates:
+
+```bash
+git pull
+npx wrangler login
+npm install
+npm test
+npx wrangler deploy
+npx wrangler logout
+```
+
+Stop if tests fail. Wrangler logout removes its local CLI authentication, not the deployed Worker or its remote secrets. The dashboard and scheduled bot continue to operate without your computer. Keep the access key in a personal password manager; do not store credentials on a shared or work machine. After verifying your deployment, you may remove the local clone if desired. To reset a forgotten dashboard key, run `npx wrangler secret put DASHBOARD_KEY` again and enter a new strong key; existing Spotify credentials are unaffected.
 
 ### Daily use
 
@@ -262,6 +322,8 @@ Use Python 3.10 or newer locally (the CI runner uses 3.12). Local dry runs witho
 | HTTP 429 | Rate limited; retry later. The client has bounded retries. |
 | Refresh token rotated | Run authorize.py again and replace the refresh token secret; keep the original history key. |
 | Already refreshed today | Expected if a successful update has already been recorded on that Toronto date. |
+| Invalid dashboard key | Use the actual key (at least 32 characters), not the secret name; reset only DASHBOARD_KEY if forgotten. |
+| Invalid redirect value | Pull latest code and redeploy; wrangler.json includes fetch_redirect_error. |
 | No automatic updates | Check ENABLE_DAILY_REFRESH, Actions status, scheduling delays and GitHub inactivity restrictions. |
 | Spotify updated but history push failed | Inspect the live run before retrying; Spotify and GitHub writes are not atomic. |
 
