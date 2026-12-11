@@ -222,6 +222,8 @@ Immediate refreshes may run more than once per day but preserve the no-repeat fi
 
 AI is optional: only the chat feature consumes Workers AI inference quota. Stay on Cloudflare Free if you want to avoid paid usage, and check your account's current model availability and limits. ChatGPT Plus does not provide Workers AI quota. The assistant currently cannot create filters for unsupported languages, artists or release years, or fetch music absent from the configured source.
 
+The subtle bottom-right AI cost indicator optionally displays calendar-month Workers AI usage and estimated inference cost. To activate it, configure the read-only Cloudflare analytics token and account ID as described in the [dashboard-specific README](dashboard/README.md#optional-monthly-ai-cost-indicator). Without analytics credentials it shows not configured; no other feature depends on it.
+
 See the [dashboard-specific README](dashboard/README.md) for additional details, token rotation and limitations.
 
 ## 5. Monitoring and maintenance
