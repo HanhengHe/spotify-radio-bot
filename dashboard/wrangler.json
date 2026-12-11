@@ -1,0 +1,19 @@
+{
+  "name": "spotify-radio-dashboard",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "GITHUB_REPO": "HanhengHe/spotify-radio-bot",
+    "GITHUB_BRANCH": "main",
+    "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it"
+  }
+}

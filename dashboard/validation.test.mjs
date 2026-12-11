@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {validateConfig,parseSuggestion} from "./src/validation.mjs";
+const sample=()=>({target_tracks:100,min_tracks:20,no_repeat_days:30,max_tracks_per_artist:2,groups:{Pop:{weight:30,stations:[2]},Rock:{weight:70,stations:[25]}}});
+test("valid config",()=>assert.equal(validateConfig(sample()).target_tracks,100));
+test("duplicate station rejected",()=>{const c=sample();c.groups.Rock.stations=[2];assert.throws(()=>validateConfig(c))});
+test("all zero weights rejected",()=>{const c=sample();c.groups.Pop.weight=c.groups.Rock.weight=0;assert.throws(()=>validateConfig(c))});
+test("unsupported music request",()=>assert.equal(parseSuggestion({response:JSON.stringify({supported:false,message:"No language filter",config:null})},sample()).config,null));
+test("AI weight suggestion",()=>{const c=sample();c.groups.Pop.weight=50;assert.equal(parseSuggestion({response:JSON.stringify({supported:true,message:"More pop",config:c})},sample()).config.groups.Pop.weight,50)});
+test("AI cannot invent station",()=>{const c=sample();c.groups.Pop.stations=[999];assert.throws(()=>parseSuggestion({response:JSON.stringify({supported:true,message:"x",config:c})},sample()))});

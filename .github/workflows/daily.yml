@@ -9,6 +9,10 @@ on:
         description: 'Test feed and selection without modifying Spotify'
         type: boolean
         default: true
+      force_refresh:
+        description: 'Allow an extra refresh today (repeat filter still applies)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -23,6 +27,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -36,6 +42,7 @@ jobs:
           SPOTIFY_PLAYLIST_ID: ${{ secrets.SPOTIFY_PLAYLIST_ID }}
           HISTORY_KEY: ${{ secrets.HISTORY_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
+          FORCE_REFRESH: ${{ inputs.force_refresh }}
           EVENT_NAME: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
         run: |
@@ -44,14 +51,25 @@ jobs:
             if [ "$OFFSET" = "-0400" ] && [ "$SCHEDULE" != "7 11 * * *" ]; then exit 0; fi
             if [ "$OFFSET" = "-0500" ] && [ "$SCHEDULE" != "7 12 * * *" ]; then exit 0; fi
           fi
-          if [ "$DRY_RUN" = true ]; then python radio.py --dry-run; else python radio.py; fi
+          if [ "$DRY_RUN" = true ]; then
+            python radio.py --dry-run
+          elif [ "$EVENT_NAME" = workflow_dispatch ] && [ "$FORCE_REFRESH" = true ]; then
+            python radio.py --force-refresh
+          else
+            python radio.py
+          fi
       - name: Persist opaque selection history
         if: github.event_name == 'schedule' || inputs.dry_run == false
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add history.json
+          git add history.json stats.json
           if ! git diff --cached --quiet; then
             git commit -m 'Update radio selection history'
-            git push
+            for attempt in 1 2 3; do
+              if git pull --rebase && git push; then exit 0; fi
+              git rebase --abort 2>/dev/null || true
+              sleep "$attempt"
+            done
+            exit 1
           fi

@@ -102,7 +102,7 @@ After a successful live test, go to **Settings → Secrets and variables → Act
 
 This is a non-sensitive repository **variable**, not a secret. The workflow has two UTC cron triggers (11:07 and 12:07 UTC) and a Toronto daylight-saving-time guard, so only the appropriate trigger performs the refresh. GitHub scheduling is best effort, not exact to the minute. The other trigger may still show a successful no-op run. No separate ChatGPT schedule is needed.
 
-To pause automatic updates, change the variable to `false` or delete it. Manual runs remain available. A successful live refresh is recorded by Toronto calendar date; subsequent live runs on that date normally skip with `Already refreshed today.` Dry runs remain available. GitHub may disable scheduled workflows in inactive public repositories; re-enable in Actions if necessary.
+To pause automatic updates, change the variable to `false` or delete it. Manual runs remain available. A successful live refresh is recorded by Toronto calendar date; subsequent live runs on that date normally skip with `Already refreshed today.` Manual workflow runs with force_refresh enabled can refresh again on the same date, preserving repeat filters. Dry runs remain available. GitHub may disable scheduled workflows in inactive public repositories; re-enable in Actions if necessary.
 
 ## 4. Customize music selection
 
@@ -129,11 +129,15 @@ Other configuration options:
 | `no_repeat_days` | Number of days to exclude prior selections |
 | `max_tracks_per_artist` | Per-refresh artist cap |
 
+## Optional interactive dashboard
+
+See [Cloudflare dashboard deployment and usage](dashboard/README.md). Save preferences to GitHub, request AI suggestions, and optionally trigger a same-day refresh without changing the daily schedule.
+
 ## 5. Monitoring and maintenance
 
 ### GitHub Actions: the operational dashboard
 
-Open your repository's **Actions** tab and select **Daily radio refresh**. This is the main operational dashboard; there is no separate custom web dashboard.
+Open your repository's **Actions** tab and select **Daily radio refresh**. This is the workflow monitoring dashboard. An optional [Cloudflare control panel](dashboard/README.md) provides editable music settings, aggregate statistics, AI suggestions, and an immediate refresh toggle.
 
 - Click a workflow run to see its status, trigger, commit and job logs.
 - Expand **Refresh fixed playlist** to see the station mapping count, candidate pools, rejection reasons, selected tracks and actual genre counts.

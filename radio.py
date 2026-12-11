@@ -241,13 +241,14 @@ def select(rows, stations, history, key, today, config):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--force-refresh", action="store_true", help="Allow an extra same-day refresh; history filters still apply")
     args = parser.parse_args()
     config = json.loads((ROOT / "config.json").read_text())
     validate(config)
     today = dt.datetime.now(ZoneInfo("America/Toronto")).date()
     path = ROOT / "history.json"
     state = json.loads(path.read_text())
-    if state.get("last_success") == today.isoformat() and not args.dry_run:
+    if state.get("last_success") == today.isoformat() and not args.dry_run and not args.force_refresh:
         print("Already refreshed today.")
         return
     key = os.environ.get("HISTORY_KEY") or ("dry-run-only" if args.dry_run else "")
@@ -275,6 +276,21 @@ def main():
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps({"last_success":today.isoformat(),"seen":recent}, indent=2, sort_keys=True) + "\n")
     tmp.replace(path)
+    stats_path = ROOT / "stats.json"
+    stats = json.loads(stats_path.read_text()) if stats_path.exists() else {"runs": []}
+    stats["runs"].append({
+        "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "date": today.isoformat(),
+        "tracks": len(selected),
+        "feed_records": len(rows),
+        "genres": genres,
+        "weights": {g: v["weight"] for g, v in config["groups"].items()},
+        "forced": args.force_refresh,
+    })
+    stats["runs"] = stats["runs"][-90:]
+    stats_tmp = stats_path.with_suffix(".tmp")
+    stats_tmp.write_text(json.dumps(stats, indent=2) + "\n")
+    stats_tmp.replace(stats_path)
     print(f"Replaced existing playlist with {len(selected)} tracks.")
 
 
