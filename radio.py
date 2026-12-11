@@ -64,8 +64,94 @@ def validate(config):
 def station_map(stations, config):
     numbers = {str(n): name for name, g in config["groups"].items()
                if g["weight"] > 0 for n in g["stations"]}
-    return {s["id"]: numbers[str(s["number"])] for s in stations
-            if str(s.get("number")) in numbers and s.get("id") and s.get("isVisible", True)}
+    mapping = {}
+    for station in stations:
+        number = station.get("number", station.get("channelNumber", station.get("stationNumber")))
+        genre = numbers.get(str(number))
+        if not genre or station.get("isVisible") is False:
+            continue
+        for field in ("id", "channelId", "stationId", "slug"):
+            value = station.get(field)
+            if isinstance(value, (str, int)) and value != "":
+                mapping[str(value)] = genre
+    return mapping
+
+
+def spotify_id(value):
+    if isinstance(value, dict):
+        for field in ("id", "trackId", "spotifyId", "uri", "url"):
+            candidate = spotify_id(value.get(field))
+            if candidate:
+                return candidate
+        return ""
+    if not isinstance(value, str):
+        return ""
+    if ID.fullmatch(value):
+        return value
+    if value.startswith("spotify:track:"):
+        value = value.removeprefix("spotify:track:")
+        return value if ID.fullmatch(value) else ""
+    u = urlsplit(value)
+    if u.netloc == "open.spotify.com" and u.path.startswith("/track/"):
+        candidate = u.path.split("/")[2]
+        return candidate if ID.fullmatch(candidate) else ""
+    return ""
+
+
+def parse_row(row, mapping, numbers):
+    channel = None
+    for value in (row.get("channelId"), row.get("stationId"), row.get("channel"), row.get("station")):
+        if isinstance(value, dict):
+            for field in ("id", "channelId", "stationId", "slug"):
+                candidate = value.get(field)
+                if str(candidate) in mapping:
+                    channel = str(candidate)
+                    break
+            if channel:
+                break
+        elif isinstance(value, (str, int)) and str(value) in mapping:
+            channel = str(value)
+            break
+    genre = mapping.get(channel)
+    if not genre:
+        for obj in (row, row.get("channel"), row.get("station")):
+            if not isinstance(obj, dict):
+                continue
+            for field in ("channelNumber", "stationNumber", "number"):
+                number = str(obj.get(field))
+                if number in numbers:
+                    genre, channel = numbers[number], "number:" + number
+                    break
+            if genre:
+                break
+    if not genre:
+        return None, "station"
+    track = row.get("track") or row.get("song") or {}
+    if not isinstance(track, dict):
+        return None, "metadata"
+    sid = ""
+    for obj in (row, track):
+        for field in ("spotify", "spotifyId", "spotifyTrackId", "spotifyUri", "spotifyUrl"):
+            sid = spotify_id(obj.get(field))
+            if sid:
+                break
+        if sid:
+            break
+    if not sid:
+        return None, "spotify_id"
+    title = track.get("title") or track.get("name") or row.get("title")
+    artists = track.get("artists") or track.get("artist") or row.get("artists") or row.get("artist") or []
+    if isinstance(artists, (str, dict)):
+        artists = [artists]
+    names = []
+    if isinstance(artists, list):
+        for artist in artists:
+            value = artist.get("name") if isinstance(artist, dict) else artist
+            if isinstance(value, str) and value.strip():
+                names.append(normalize(value))
+    if not isinstance(title, str) or not title.strip() or not names:
+        return None, "metadata"
+    return (genre, channel, sid, title, sorted(set(names))), None
 
 
 def fetch_stations():
@@ -98,19 +184,27 @@ def select(rows, stations, history, key, today, config):
     mapping = station_map(stations, config)
     weights = {n:g["weight"] for n,g in config["groups"].items() if g["weight"] > 0}
     pools = collections.defaultdict(list)
+    numbers = {str(n): name for name, g in config["groups"].items()
+               if g["weight"] > 0 for n in g["stations"]}
+    rejected = collections.Counter()
     for row in rows:
-        channel = row.get("channelId")
-        if channel not in mapping:
+        parsed, reason = parse_row(row, mapping, numbers)
+        if reason:
+            rejected[reason] += 1
             continue
-        track = row.get("track") or {}
-        sid = (row.get("spotify") or {}).get("id", "")
-        title = track.get("title")
-        names = sorted({normalize(a) for a in (track.get("artists") or []) if isinstance(a, str) and a.strip()})
-        if not isinstance(sid, str) or not ID.fullmatch(sid) or not isinstance(title, str) or not title.strip() or not names:
-            continue
+        genre, channel, sid, title, names = parsed
         keys = [digest(key, "song:" + json.dumps([normalize(title), names])), digest(key, "id:" + sid)]
-        if not any(k in recent for k in keys):
-            pools[mapping[channel]].append((sid, names, keys, channel))
+        if any(k in recent for k in keys):
+            rejected["history"] += 1
+            continue
+        pools[genre].append((sid, names, keys, channel))
+    print(f"Station directory: {len(stations)} records; mapped aliases: {len(mapping)}")
+    print(f"Candidate pools: {dict((g, len(p)) for g, p in pools.items())}; rejected: {dict(rejected)}")
+    if rows and not pools:
+        # Public source metadata only; never log environment, tokens or headers.
+        print("Public feed sample:", json.dumps(rows[0], ensure_ascii=True)[:3000])
+        if stations:
+            print("Public station sample:", json.dumps(stations[0], ensure_ascii=True)[:1800])
     rng = random.Random(today.isoformat())
     for pool in pools.values():
         rng.shuffle(pool)
