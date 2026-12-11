@@ -5,7 +5,7 @@
   "max_tracks_per_artist": 2,
   "groups": {
     "Pop": {
-      "weight": 30,
+      "weight": 31,
       "stations": [
         2,
         4,
@@ -20,7 +20,7 @@
       ]
     },
     "Rock & Alternative": {
-      "weight": 25,
+      "weight": 24,
       "stations": [
         6,
         25,
@@ -34,7 +34,7 @@
       ]
     },
     "Indie": {
-      "weight": 20,
+      "weight": 16,
       "stations": [
         17,
         35,
@@ -44,7 +44,7 @@
       ]
     },
     "Electronic": {
-      "weight": 15,
+      "weight": 19,
       "stations": [
         52,
         53,
