@@ -16,5 +16,8 @@
     "GITHUB_BRANCH": "main",
     "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
     "CF_WORKERS_PLAN": "free"
-  }
+  },
+  "compatibility_flags": [
+    "fetch_redirect_error"
+  ]
 }
