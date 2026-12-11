@@ -1,0 +1,9 @@
+.env
+.env.*
+*.token
+*.pem
+*.key
+.cache*
+__pycache__/
+.venv/
+history.tmp

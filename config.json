@@ -1,0 +1,78 @@
+{
+  "target_tracks": 100,
+  "min_tracks": 20,
+  "no_repeat_days": 30,
+  "max_tracks_per_artist": 2,
+  "groups": {
+    "Pop": {
+      "weight": 30,
+      "stations": [
+        2,
+        4,
+        5,
+        8,
+        9,
+        10,
+        11,
+        12,
+        16,
+        305
+      ]
+    },
+    "Rock & Alternative": {
+      "weight": 25,
+      "stations": [
+        6,
+        25,
+        26,
+        27,
+        28,
+        33,
+        34,
+        36,
+        308
+      ]
+    },
+    "Indie": {
+      "weight": 20,
+      "stations": [
+        17,
+        35,
+        154,
+        359,
+        710
+      ]
+    },
+    "Electronic": {
+      "weight": 15,
+      "stations": [
+        52,
+        53,
+        54,
+        55,
+        340,
+        341
+      ]
+    },
+    "Other genres": {
+      "weight": 10,
+      "stations": [
+        19,
+        43,
+        44,
+        46,
+        47,
+        51,
+        56,
+        62,
+        65,
+        67,
+        68,
+        75,
+        149,
+        153,
+        292
+      ]
+    }
+  }
+}

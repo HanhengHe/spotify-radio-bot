@@ -1,0 +1,57 @@
+name: Daily radio refresh
+on:
+  schedule:
+    - cron: '7 11 * * *'
+    - cron: '7 12 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Test feed and selection without modifying Spotify'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: radio-playlist
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.event_name != 'schedule' || vars.ENABLE_DAILY_REFRESH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v
+      - name: Refresh fixed playlist
+        env:
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
+          SPOTIFY_PLAYLIST_ID: ${{ secrets.SPOTIFY_PLAYLIST_ID }}
+          HISTORY_KEY: ${{ secrets.HISTORY_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT_NAME" = schedule ]; then
+            OFFSET=$(TZ=America/Toronto date +%z)
+            if [ "$OFFSET" = "-0400" ] && [ "$SCHEDULE" != "7 11 * * *" ]; then exit 0; fi
+            if [ "$OFFSET" = "-0500" ] && [ "$SCHEDULE" != "7 12 * * *" ]; then exit 0; fi
+          fi
+          if [ "$DRY_RUN" = true ]; then python radio.py --dry-run; else python radio.py; fi
+      - name: Persist opaque selection history
+        if: github.event_name == 'schedule' || inputs.dry_run == false
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add history.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update radio selection history'
+            git push
+          fi
