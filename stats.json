@@ -1,1 +1,25 @@
-{"runs":[]}
+{
+  "runs": [
+    {
+      "updated_at": "2026-12-11T20:26:36.210515+00:00",
+      "date": "2026-12-11",
+      "tracks": 100,
+      "feed_records": 1000,
+      "genres": {
+        "Pop": 31,
+        "Rock & Alternative": 24,
+        "Electronic": 19,
+        "Indie": 16,
+        "Other genres": 10
+      },
+      "weights": {
+        "Pop": 31,
+        "Rock & Alternative": 24,
+        "Indie": 16,
+        "Electronic": 19,
+        "Other genres": 10
+      },
+      "forced": true
+    }
+  ]
+}
