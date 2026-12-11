@@ -1,4 +1,5 @@
 import { validateConfig, parseSuggestion } from "./validation.mjs";
+import { monthUsage } from "./cost.mjs";
 
 const json = (data, status = 200) => Response.json(data, {status, headers: {"Cache-Control":"no-store", "X-Content-Type-Options":"nosniff"}});
 class HttpError extends Error { constructor(status, message) {super(message);this.status=status;} }
@@ -50,6 +51,7 @@ export default {
     if(!(await authorized(request,env)))return json({error:"Invalid dashboard key"},401);
     if(request.method!=="GET" && request.headers.get("Origin")!==url.origin)return json({error:"Cross-origin writes are not allowed"},403);
     try{
+      if(url.pathname==="/api/cost" && request.method==="GET")return json(await monthUsage(env));
       if(url.pathname==="/api/state" && request.method==="GET"){
         const [config,stats,runs]=await Promise.all([
           file(env,"config.json"),file(env,"stats.json"),
