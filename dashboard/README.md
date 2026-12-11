@@ -2,6 +2,12 @@
 
 Optional personal control panel for the existing GitHub Actions bot. Cloudflare Workers serves the static UI and authenticated API; Workers AI proposes validated config changes. GitHub remains the source of truth. No separate database, OpenAI API key or new Spotify credentials required.
 
+## Dashboard preview and hosting
+
+![Illustrative dashboard layout](docs/dashboard-preview.svg)
+
+Example layout, not a live screenshot. The main [README](../README.md#how-the-system-works) has an architecture diagram and storage overview. Cloudflare Workers hosts both frontend and API; GitHub is the persistent data store and execution engine. AI proposals do not change configuration until you explicitly save.
+
 ## Deploy (one time)
 
 1. Create a Cloudflare account on the Workers Free plan. Install Node.js (22+ recommended) and pull the latest repository.
@@ -24,7 +30,7 @@ Optional personal control panel for the existing GitHub Actions bot. Cloudflare 
    npx wrangler secret put DASHBOARD_KEY
    ```
 
-   Paste the fine-grained GitHub token and generated dashboard key into the respective Wrangler prompts, never into config files. The API denies access until a strong key is configured. Open the workers.dev URL printed by Wrangler. The UI shell is public but all API routes require the private key; the browser keeps it only in memory. HTTPS is mandatory. No Cloudflare Access setup is required for this single-user key-based design. Do not share the key or enable paid services unless desired.
+   Paste the fine-grained GitHub token and generated dashboard key into the respective Wrangler prompts, never into config files. The API denies access until a strong key of at least 32 characters is configured. Keep the secret names in these commands exactly as shown; paste credential values only at the prompt. Rotate any credential accidentally exposed as a secret name. Open the workers.dev URL printed by Wrangler. The UI shell is public but all API routes require the private key; the browser keeps it only in memory. HTTPS is mandatory. No Cloudflare Access setup is required for this single-user key-based design. Do not share the key or enable paid services unless desired.
 
 5. Unlock, confirm the weights, and test Save with Fetch now OFF. Then save with Fetch now ON and inspect GitHub Actions for a successful live refresh. Your existing Spotify secrets remain unchanged.
 
@@ -38,9 +44,24 @@ Optional personal control panel for the existing GitHub Actions bot. Cloudflare 
 - The default AI model is configurable in wrangler.json. Workers AI free allowance/model eligibility can change; if unavailable, manual controls still work. No paid plan is required by the code; keep your account on Free to avoid AI overage. ChatGPT Plus is unrelated.
 - Config and aggregate stats are public repository data. Chat text is sent to Workers AI on request but is not committed or persisted by the app. Avoid sensitive chat content. Rotate the dashboard key or PAT by running the corresponding secret put command again.
 
+## Maintenance and local logout
+
+For updates, run from the dashboard directory:
+
+```bash
+git pull
+npx wrangler login
+npm install
+npm test
+npx wrangler deploy
+npx wrangler logout
+```
+
+Stop on failed tests. Wrangler logout removes local CLI authentication; it does not stop the Worker, remove its secrets, or interrupt GitHub Actions. To reopen the deployed dashboard, visit its workers.dev URL (Cloudflare Workers & Pages → your Worker → Visit) and enter the private key. If forgotten, generate a new strong key and run `npx wrangler secret put DASHBOARD_KEY`. Never substitute a credential into the secret name. For an Invalid redirect value error, pull the latest compatibility flag fix and redeploy.
+
 ## Deployment status
 
-Source and tests are in GitHub. The owner must deploy to their Cloudflare account and configure the two secrets. Live Cloudflare AI and authentication must be tested after deployment.
+Source and tests are in GitHub. Each installation requires deployment to its own Cloudflare account and configuration of the required secrets. Test authentication, AI, config saving, dispatch and analytics after deploying.
 
 ## Optional monthly AI cost indicator
 
@@ -51,6 +72,6 @@ For the optional indicator, find your Cloudflare Account ID and create a Cloudfl
 ```bash
 npx wrangler secret put CF_ACCOUNT_ID
 npx wrangler secret put CF_ANALYTICS_TOKEN
-````
+```
 
 Never commit the token or send it to the browser. Without both values, the indicator says not configured, and the rest of the dashboard works normally. No additional database is needed. The analytics query is account-wide, not restricted to this bot; the estimate is not an official bill. Reload the dashboard or click Refresh estimate to update it.
