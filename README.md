@@ -1,8 +1,12 @@
 # spotify-radio-bot
 
+> This is a 100% AI-generated repo, built because someone got tired of Spotify DJ playing the same songs he'd been hearing for months — and even more tired of Spotify deciding he loved those songs **just because its own DJ kept playing them**.
+>
+> The goal is simple: fresh music, not another feedback loop. The optional dashboard's AI chat bar eats into your Workers AI quota, though, so don't overuse it. Ordinary playlist refreshes don't use AI.
+
 AI-assisted automated radio music discovery for Spotify. Refresh a single Spotify playlist every morning using public SiriusXM airplay metadata from [xmplaylist](https://xmplaylist.com/), rather than Spotify's personalized recommendation algorithm.
 
-This is an unofficial personal Python project developed with AI assistance. No LLM, AI API, SiriusXM subscription, or always-on computer is required at runtime. Not affiliated with Spotify, SiriusXM, or xmplaylist.
+This is an unofficial personal Python project developed with AI assistance. Daily playlist generation requires no LLM, AI API, SiriusXM subscription, or always-on computer. The optional dashboard uses Cloudflare Workers AI only when you request AI suggestions. Not affiliated with Spotify, SiriusXM, or xmplaylist.
 
 ## Quick start
 
@@ -129,9 +133,96 @@ Other configuration options:
 | `no_repeat_days` | Number of days to exclude prior selections |
 | `max_tracks_per_artist` | Per-refresh artist cap |
 
-## Optional interactive dashboard
+## Optional interactive dashboard — setup and usage
 
-See [Cloudflare dashboard deployment and usage](dashboard/README.md). Save preferences to GitHub, request AI suggestions, and optionally trigger a same-day refresh without changing the daily schedule.
+The dashboard runs on Cloudflare Workers, with Workers AI for natural-language configuration suggestions. GitHub remains the source of truth for configuration, history and aggregate statistics; GitHub Actions still performs playlist refreshes. The dashboard is optional and does not replace the existing Spotify setup.
+
+### A. Prerequisites
+
+- Complete the Spotify/GitHub Actions setup above and confirm a successful live refresh.
+- Create a [Cloudflare account](https://dash.cloudflare.com/sign-up) and remain on the Workers Free plan.
+- Install [Node.js](https://nodejs.org/) (22+ recommended) and npm.
+
+### B. Create a repository-scoped GitHub token
+
+Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new).
+
+| Setting | Value |
+| --- | --- |
+| Token name | Spotify Radio Dashboard |
+| Repository access | Only selected repositories |
+| Repository | Your own spotify-radio-bot repository |
+| Contents | Read and write |
+| Actions | Read and write |
+| Metadata | Read-only (automatic) |
+
+Set a reasonable expiration. Do not grant Workflows or Administration permissions. Store the token privately; it must never enter the source code or GitHub commits.
+
+### C. Deploy to Cloudflare
+
+From the root of your local clone:
+
+```bash
+git pull
+cd dashboard
+npm install
+npm test
+```
+
+If using a fork, edit `wrangler.json` so `GITHUB_REPO` points to your repository (owner/name) and `GITHUB_BRANCH` matches its default branch. These settings are not credentials. Then deploy:
+
+```bash
+npx wrangler login
+npx wrangler deploy
+```
+
+Follow the browser authorization prompt and note the HTTPS workers.dev URL printed by Wrangler. No custom domain is required.
+
+### D. Add Cloudflare secrets
+
+Run the following in the dashboard directory and paste your fine-grained GitHub token at the prompt:
+
+```bash
+npx wrangler secret put GITHUB_TOKEN
+```
+
+Generate a separate, strong dashboard access key:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Save the generated key in your password manager. Set it as a Worker secret:
+
+```bash
+npx wrangler secret put DASHBOARD_KEY
+```
+
+Paste the key at the prompt. Do not reuse the GitHub token as the dashboard key. The dashboard UI is publicly reachable, but its API requires the private key; the browser keeps it in memory only. Your five existing Spotify/GitHub Actions secrets stay where they are. No new Spotify OAuth authorization or OpenAI API key is needed.
+
+### E. Open and test
+
+1. Open the Worker URL and unlock it using DASHBOARD_KEY.
+2. Check the loaded genre weights and station numbers.
+3. Save a configuration with **Fetch now after saving** off; verify config.json in GitHub if you changed any values.
+4. Test **Fetch now after saving** on, or use the standalone **Fetch now** button. A live refresh replaces the playlist if enough eligible songs are found. Check GitHub Actions for completion, then reload the dashboard to see statistics.
+5. Ask the AI assistant something supported, such as "More electronic music and less rock." Review its proposal, apply it to the editor, then save if desired.
+
+### Daily use
+
+| Control | Behavior |
+| --- | --- |
+| Save settings | Save configuration to GitHub for the next eligible scheduled refresh |
+| Fetch now after saving | Save configuration and queue an immediate live refresh |
+| Fetch now | Queue a live refresh using the saved configuration |
+| AI music assistant | Propose supported changes; never saves automatically |
+| Reload | Reload configuration and recent workflow/statistics data |
+
+Immediate refreshes may run more than once per day but preserve the no-repeat filter, artist cap and minimum-track safety check. If the feed is exhausted, the existing playlist is preserved. An accepted workflow dispatch is not proof of a successful playlist update.
+
+AI is optional: only the chat feature consumes Workers AI inference quota. Stay on Cloudflare Free if you want to avoid paid usage, and check your account's current model availability and limits. ChatGPT Plus does not provide Workers AI quota. The assistant currently cannot create filters for unsupported languages, artists or release years, or fetch music absent from the configured source.
+
+See the [dashboard-specific README](dashboard/README.md) for additional details, token rotation and limitations.
 
 ## 5. Monitoring and maintenance
 
@@ -174,7 +265,7 @@ Use Python 3.10 or newer locally (the CI runner uses 3.12). Local dry runs witho
 
 ## Privacy and design limitations
 
-All Spotify credentials and the destination playlist ID are supplied through environment variables / GitHub Actions Secrets. Only HMAC fingerprints, selection dates, and the last successful refresh date are persisted in history.json. Public workflow logs include aggregate counts and, on parser failures, samples of public radio metadata. Never print secret values or headers. Rotate exposed credentials immediately.
+All Spotify credentials and the destination playlist ID are supplied through environment variables / GitHub Actions Secrets. Only HMAC fingerprints, selection dates, and the last successful refresh date are persisted in history.json. Aggregate successful-refresh counts and genre allocations are stored in stats.json; both files are public in a public repository. Public workflow logs include aggregate counts and, on parser failures, samples of public radio metadata. Never print secret values or headers. Rotate exposed credentials immediately.
 
 The bot uses one Spotify replace-items request; it does not create playlists. Failed selections below the minimum do not touch the playlist. Spotify writes and history commits are separate operations, so a successful write followed by a failed GitHub push needs manual reconciliation. Spotify tokens can expire or rotate; external API access, station coverage and scheduling can change.
 
@@ -186,6 +277,8 @@ The bot uses one Spotify replace-items request; it does not create playlists. Fa
 | authorize.py | One-time local Spotify OAuth authorization |
 | config.json | Station groups and selection settings |
 | history.json | Persistent keyed selection fingerprints |
+| stats.json | Aggregate statistics from successful refreshes |
+| dashboard/ | Cloudflare frontend, authenticated API, AI suggestions, deployment instructions and tests |
 | test_radio.py | Unit and regression tests |
 | .github/workflows/daily.yml | Manual and scheduled execution |
 
