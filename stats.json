@@ -230,6 +230,27 @@
         "Other genres": 10
       },
       "forced": false
+    },
+    {
+      "updated_at": "2026-12-24T18:39:59.448755+00:00",
+      "date": "2026-12-24",
+      "tracks": 100,
+      "feed_records": 1000,
+      "genres": {
+        "Pop": 32,
+        "Rock & Alternative": 24,
+        "Electronic": 18,
+        "Indie": 16,
+        "Other genres": 10
+      },
+      "weights": {
+        "Pop": 31,
+        "Rock & Alternative": 24,
+        "Indie": 16,
+        "Electronic": 19,
+        "Other genres": 10
+      },
+      "forced": false
     }
   ]
 }
